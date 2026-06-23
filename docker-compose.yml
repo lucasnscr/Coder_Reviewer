@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: patchpilot
+      POSTGRES_USER: patchpilot
+      POSTGRES_PASSWORD: patchpilot
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      APP_ENV: docker
+      DATABASE_URL: postgresql://patchpilot:patchpilot@postgres:5432/patchpilot
+      REDIS_URL: redis://redis:6379/0
+      WORKSPACE_ROOT: /tmp/patchpilot-workspaces
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "8000:8000"
+
+  worker:
+    build:
+      context: .
+      dockerfile: services/worker/Dockerfile
+    environment:
+      APP_ENV: docker
+      DATABASE_URL: postgresql://patchpilot:patchpilot@postgres:5432/patchpilot
+      REDIS_URL: redis://redis:6379/0
+      WORKSPACE_ROOT: /tmp/patchpilot-workspaces
+      WORKER_POLL_SECONDS: "2"
+    depends_on:
+      - postgres
+      - redis
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000
+    depends_on:
+      - api
+    ports:
+      - "4173:4173"
+
+volumes:
+  postgres-data:

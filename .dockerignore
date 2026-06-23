@@ -1,0 +1,6 @@
+node_modules
+dist
+.git
+.pytest_cache
+__pycache__
+workspaces
